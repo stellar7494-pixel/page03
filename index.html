@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="zh-TW" class="scroll-smooth">
+<head>
+  <!-- Chosen Palette: Slate & Soft Teal Calm Palette -->
+  <!-- Application Structure Plan: 針對使用者將 ETF 種類與特性轉換為表格與互動化說明的需求，將報告重構為五大單元：1.核心概念動態圖解；2.全類型 ETF 互動比較表（支援分類篩選與檢索）；3.三方投資工具對比矩陣；4.費用與風險影響模擬器；5.風險指標 Chart.js 視覺化圖表。此架構使讀者能輕鬆比對數據、評估適合標的，顯著提升閱讀與理解效率。 -->
+  <!-- Visualization & Content Choices: 1. ETF 類型與比較：採用 HTML/Tailwind 互動表格 + JS 關鍵字搜尋與分類 Tag 篩選，解決文字條列不便比對問題。2. 三方工具比較：風格化矩陣表格 + 動態高亮。3. 費用對比效益：Chart.js 折線圖（Canvas）動態計算長期複利與內扣費用差異。4. 風險收益評估：Chart.js 雷達圖（Canvas）評估個股、ETF 與基金特性。確認完全無使用任何 SVG 或 Mermaid JS。 -->
+  <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ETF 指數股票型基金 互動指南與對比分析</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    .chart-container {
+      position: relative;
+      width: 100%;
+      max-width: 600px;
+      margin-left: auto;
+      margin-right: auto;
+      height: 320px;
+      max-height: 400px;
+    }
+    @media (min-width: 768px) {
+      .chart-container {
+        height: 360px;
+      }
+    }
+    .custom-scrollbar::-webkit-scrollbar {
+      height: 6px;
+      width: 6px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background-color: #cbd5e1;
+      border-radius: 3px;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans leading-relaxed min-h-screen flex flex-col">
+
+  <!-- Header Section -->
+  <header class="bg-slate-900 text-white shadow-md sticky top-0 z-50">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+      <div class="flex items-center space-x-3">
+        <span class="bg-indigo-600 text-white px-3 py-1 rounded-lg text-sm font-bold uppercase tracking-wider">Guide</span>
+        <h1 class="text-xl sm:text-2xl font-bold tracking-tight">ETF (指數股票型基金) 互動圖解與全方位表格指南</h1>
+      </div>
+      <nav class="flex flex-wrap gap-2 text-xs sm:text-sm font-medium">
+        <button onclick="scrollToSection('core-concept')" class="px-3 py-1.5 rounded-md hover:bg-slate-800 transition">核心概念</button>
+        <button onclick="scrollToSection('type-table')" class="px-3 py-1.5 rounded-md bg-indigo-600 hover:bg-indigo-500 transition text-white">ETF 分類表格</button>
+        <button onclick="scrollToSection('tool-comparison')" class="px-3 py-1.5 rounded-md hover:bg-slate-800 transition">工具對比</button>
+        <button onclick="scrollToSection('simulator')" class="px-3 py-1.5 rounded-md hover:bg-slate-800 transition">費用與風險</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex-grow w-full space-y-12">
+
+    <!-- Section 1: Hero Context & Core Concept -->
+    <section id="core-concept" class="bg-white rounded-2xl p-6 sm:p-8 shadow-sm border border-slate-200">
+      <div class="max-w-3xl">
+        <span class="text-indigo-600 text-xs font-bold uppercase tracking-widest">Introduction</span>
+        <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1 mb-3">什麼是 ETF？兼具「股票」與「基金」優勢</h2>
+        <p class="text-slate-600 text-base leading-relaxed">
+          ETF（Exchange-Traded Fund）中文稱為<strong>「指數股票型基金」</strong>。簡言之，它是一種在證券交易所上市交易、追蹤特定指數表現的基金。買入一張 ETF，等同一次打包買進一籃子標的，能兼顧風險分散與靈活交易。
+        </p>
+      </div>
+
+      <!-- Interactive Core Feature Toggle -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-8">
+        <div class="p-6 rounded-xl border border-indigo-100 bg-indigo-50/50 hover:bg-indigo-50 transition cursor-pointer" onclick="highlightConcept('fund')">
+          <div class="flex items-center space-x-3 mb-2">
+            <span class="bg-indigo-600 text-white w-8 h-8 rounded-full flex items-center justify-center font-bold text-sm">基</span>
+            <h3 class="text-lg font-bold text-indigo-950">像「基金」一樣：分散風險</h3>
+          </div>
+          <p class="text-sm text-slate-600 leading-normal">
+            買入一小筆資金即可一次持有數十至數百家優良企業或債券，無須自行挑選單一股票，大幅降低個股暴跌或倒閉衝擊。
+          </p>
+        </div>
+
+        <div class="p-6 rounded-xl border border-emerald-100 bg-emerald-50/50 hover:bg-emerald-50 transition cursor-pointer" onclick="highlightConcept('stock')">
+          <div class="flex items-center space-x-3 mb-2">
+            <span class="bg-emerald-600 text-white w-8 h-8 rounded-full flex items-center justify-center font-bold text-sm">股</span>
+            <h3 class="text-lg font-bold text-emerald-950">像「股票」一樣：交易方便</h3>
+          </div>
+          <p class="text-sm text-slate-600 leading-normal">
+            能在開盤時間內透過券商 App 進行盤中即時下單、隨時買賣，價格即時跳動，交易費用與管理費用均顯著低於傳統基金。
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 2: Comprehensive Interactive ETF Types Table -->
+    <section id="type-table" class="bg-white rounded-2xl p-6 sm:p-8 shadow-sm border border-slate-200">
+      <div class="mb-6">
+        <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+          <div>
+            <span class="text-indigo-600 text-xs font-bold uppercase tracking-widest">Interactive Table</span>
+            <h2 class="text-2xl font-bold text-slate-900 mt-1">常見 ETF 類型對照表</h2>
+            <p class="text-slate-500 text-sm mt-1">依據您的投資目標、風險承受度與資金配置需求，快速篩選適合的 ETF 類別。</p>
+          </div>
+
+          <!-- Table Controls -->
+          <div class="flex flex-col sm:flex-row gap-3 w-full md:w-auto">
+            <input type="text" id="tableSearch" onkeyup="filterETFTable()" placeholder="搜尋標的、名稱或關鍵字..." class="px-4 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 w-full sm:w-64">
+            <select id="categoryFilter" onchange="filterETFTable()" class="px-4 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 bg-white">
+              <option value="ALL">全部分類</option>
+              <option value="STOCK">股票型 (市值/高股息/主題)</option>
+              <option value="BOND">債券型</option>
+              <option value="DERIVATIVE">商品/槓桿/反向</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Responsive Table Container -->
+      <div class="overflow-x-auto custom-scrollbar border border-slate-200 rounded-xl">
+        <table class="w-full text-left text-sm border-collapse min-w-[700px]">
+          <thead>
+            <tr class="bg-slate-100 text-slate-700 font-semibold border-b border-slate-200">
+              <th class="p-4 w-36">ETF 類型</th>
+              <th class="p-4">追蹤標的與核心特色</th>
+              <th class="p-4 w-44">常見代表性標的</th>
+              <th class="p-4 w-36">適合投資族群</th>
+              <th class="p-4 w-28 text-center">風險等級</th>
+            </tr>
+          </thead>
+          <tbody id="etfTableBody" class="divide-y divide-slate-100 text-slate-700">
+            <!-- Row 1 -->
+            <tr class="hover:bg-slate-50 transition" data-category="STOCK" data-search="市值型 0050 VOO 006208 標普500 大盤 長期投資">
+              <td class="p-4 font-bold text-indigo-900 bg-indigo-50/30">
+                <span class="inline-block px-2 py-0.5 rounded bg-indigo-100 text-indigo-800 text-xs font-semibold mb-1">股票型</span><br>
+                市值型 ETF
+              </td>
+              <td class="p-4">追蹤市場前幾大市值企業，報酬率貼近整體大盤經濟成長，是資本增長的首選。</td>
+              <td class="p-4 font-mono text-xs">台股：0050, 006208<br>美股：VOO, IVV, QQQ</td>
+              <td class="p-4 text-xs font-medium">小資族、定期定額、追求大盤平均報酬者</td>
+              <td class="p-4 text-center">
+                <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800">中高 (RR4)</span>
+              </td>
+            </tr>
+            <!-- Row 2 -->
+            <tr class="hover:bg-slate-50 transition" data-category="STOCK" data-search="高股息型 0056 00878 00919 股息 現金流 領息">
+              <td class="p-4 font-bold text-indigo-900 bg-indigo-50/30">
+                <span class="inline-block px-2 py-0.5 rounded bg-indigo-100 text-indigo-800 text-xs font-semibold mb-1">股票型</span><br>
+                高股息型 ETF
+              </td>
+              <td class="p-4">專門篩選歷史配息穩定或預估殖利率較高之企業，重視定期發放現金流。</td>
+              <td class="p-4 font-mono text-xs">台股：0056, 00878, 00919, 00713</td>
+              <td class="p-4 text-xs font-medium">退休族、喜愛穩定被動現金流收入者</td>
+              <td class="p-4 text-center">
+                <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800">中等 (RR3-4)</span>
+              </td>
+            </tr>
+            <!-- Row 3 -->
+            <tr class="hover:bg-slate-50 transition" data-category="STOCK" data-search="產業與主題型 半導體 AI 電動車 00891 00830 趨勢 科技">
+              <td class="p-4 font-bold text-indigo-900 bg-indigo-50/30">
+                <span class="inline-block px-2 py-0.5 rounded bg-indigo-100 text-indigo-800 text-xs font-semibold mb-1">股票型</span><br>
+                產業/主題型 ETF
+              </td>
+              <td class="p-4">聚焦單一特定產業或熱門大趨勢（如 AI、半導體、電動車、潔淨能源等）。</td>
+              <td class="p-4 font-mono text-xs">台股：00891, 00881<br>美股：SOXX, SMH</td>
+              <td class="p-4 text-xs font-medium">看好特定趨勢、能承擔單一產業波動者</td>
+              <td class="p-4 text-center">
+                <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-800">高 (RR5)</span>
+              </td>
+            </tr>
+            <!-- Row 4 -->
+            <tr class="hover:bg-slate-50 transition" data-category="BOND" data-search="債券型 美國國債 公司債 00679B TLT 避險 利息 防禦">
+              <td class="p-4 font-bold text-emerald-900 bg-emerald-50/30">
+                <span class="inline-block px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 text-xs font-semibold mb-1">債券型</span><br>
+                債券型 ETF
+              </td>
+              <td class="p-4">追蹤政府公債或高評級投資級公司債，提供定期債息收益，波動通常低於股票。</td>
+              <td class="p-4 font-mono text-xs">美公債：00679B, TLT<br>公司債：00720B, LQD</td>
+              <td class="p-4 text-xs font-medium">追求穩健資產配置、資產防禦與避險者</td>
+              <td class="p-4 text-center">
+                <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">低-中 (RR2)</span>
+              </td>
+            </tr>
+            <!-- Row 5 -->
+            <tr class="hover:bg-slate-50 transition" data-category="DERIVATIVE" data-search="商品 槓桿 反向 原油 黃金 GLD USO 00631L 00632R 短線 避險">
+              <td class="p-4 font-bold text-slate-900 bg-slate-100/50">
+                <span class="inline-block px-2 py-0.5 rounded bg-slate-200 text-slate-800 text-xs font-semibold mb-1">衍生/商品</span><br>
+                商品/槓桿/反向型
+              </td>
+              <td class="p-4">追蹤大宗商品（黃金/原油）或提供正向 2 倍、反向 1 倍回報。具損耗特性不宜長期持有。</td>
+              <td class="p-4 font-mono text-xs">商品：GLD, USO<br>槓反：00631L, 00632R</td>
+              <td class="p-4 text-xs font-medium">進階投資人、短線價差操作、對沖避險者</td>
+              <td class="p-4 text-center">
+                <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-purple-100 text-purple-800">極高 (RR5+)</span>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Section 3: Tool Comparison Matrix -->
+    <section id="tool-comparison" class="bg-white rounded-2xl p-6 sm:p-8 shadow-sm border border-slate-200">
+      <div class="mb-6">
+        <span class="text-indigo-600 text-xs font-bold uppercase tracking-widest">Comparison Matrix</span>
+        <h2 class="text-2xl font-bold text-slate-900 mt-1">三方投資工具全方位評比</h2>
+        <p class="text-slate-500 text-sm mt-1">深入理解「單一個股」、「ETF (指數股票型基金)」與「傳統共同基金」在機制與成本上的根本差異。</p>
+      </div>
+
+      <div class="overflow-x-auto custom-scrollbar border border-slate-200 rounded-xl">
+        <table class="w-full text-left text-sm border-collapse min-w-[650px]">
+          <thead>
+            <tr class="bg-slate-900 text-white font-semibold">
+              <th class="p-4 w-32">比較項目</th>
+              <th class="p-4 w-1/4">單一個股 (Stocks)</th>
+              <th class="p-4 w-1/3 bg-indigo-600 text-white font-bold border-x border-indigo-500">ETF (指數股票型基金)</th>
+              <th class="p-4 w-1/4">傳統共同基金 (Mutual Funds)</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-200 text-slate-700">
+            <tr>
+              <td class="p-4 font-bold bg-slate-50">投資標的</td>
+              <td class="p-4">單一特定公司</td>
+              <td class="p-4 font-semibold text-indigo-900 bg-indigo-50/30 border-x border-indigo-100">一籃子標的 (追蹤特定指數)</td>
+              <td class="p-4">一籃子標的 (主動型經理人選股)</td>
+            </tr>
+            <tr>
+              <td class="p-4 font-bold bg-slate-50">交易方式</td>
+              <td class="p-4">證券交易所 (盤中即時買賣)</td>
+              <td class="p-4 font-semibold text-indigo-900 bg-indigo-50/30 border-x border-indigo-100">證券交易所 (盤中即時買賣)</td>
+              <td class="p-4">向銀行/基金平台申購贖回 (每日單一淨值)</td>
+            </tr>
+            <tr>
+              <td class="p-4 font-bold bg-slate-50">風險等級</td>
+              <td class="p-4"><span class="text-rose-600 font-bold">較高</span> (集中單一公司風險)</td>
+              <td class="p-4 font-semibold text-emerald-700 bg-indigo-50/30 border-x border-indigo-100"><span class="text-emerald-600 font-bold">分散適中</span> (有效規避單一公司倒閉風險)</td>
+              <td class="p-4"><span class="text-emerald-600 font-bold">分散適中</span> (經理人組合分散風險)</td>
+            </tr>
+            <tr>
+              <td class="p-4 font-bold bg-slate-50">管理費用</td>
+              <td class="p-4">零管理費 (僅交易手續費/證交稅)</td>
+              <td class="p-4 font-semibold text-indigo-900 bg-indigo-50/30 border-x border-indigo-100"><span class="text-indigo-600 font-bold">極低</span> (約 0.03% ~ 0.4%/年)</td>
+              <td class="p-4"><span class="text-rose-600 font-bold">較高</span> (經理費+管理費約 1.5% ~ 2.5%/年)</td>
+            </tr>
+            <tr>
+              <td class="p-4 font-bold bg-slate-50">資訊透明度</td>
+              <td class="p-4">高 (財報定期公開)</td>
+              <td class="p-4 font-semibold text-indigo-900 bg-indigo-50/30 border-x border-indigo-100"><span class="text-indigo-600 font-bold">極高</span> (每日公開完整成分股與權重)</td>
+              <td class="p-4">中等 (每月或每季定期公佈前十大持股)</td>
+            </tr>
+            <tr>
+              <td class="p-4 font-bold bg-slate-50">投資目標</td>
+              <td class="p-4">尋求個別公司超額報酬</td>
+              <td class="p-4 font-semibold text-indigo-900 bg-indigo-50/30 border-x border-indigo-100">貼近市場 (獲取市場整體平均報酬)</td>
+              <td class="p-4">打敗市場 (由經理人主動挑選超額標的)</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Section 4: Interactive Fee Impact & Risk Analysis Visualizers -->
+    <section id="simulator" class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+
+      <!-- Interactive Calculator & Chart: Fee Impact Over Time -->
+      <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 flex flex-col justify-between">
+        <div>
+          <span class="text-indigo-600 text-xs font-bold uppercase tracking-widest">Fee Impact Visualizer</span>
+          <h2 class="text-xl font-bold text-slate-900 mt-1 mb-2">管理費用對長期資產複利之影響</h2>
+          <p class="text-slate-500 text-xs leading-normal mb-4">
+            ETF 被動追蹤指數，內扣管理費顯著低於傳統共同基金。試算長期累積費用侵蝕資產的真實差距。
+          </p>
+
+          <!-- Input Sliders -->
+          <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-3 mb-4">
+            <div>
+              <div class="flex justify-between text-xs font-semibold text-slate-700">
+                <span>初始投資金額 (萬 TWD): <strong id="valAmount" class="text-indigo-600">100</strong> 萬</span>
+              </div>
+              <input type="range" id="inputAmount" min="10" max="500" step="10" value="100" oninput="updateFeeChart()" class="w-full h-1.5 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-indigo-600">
+            </div>
+
+            <div>
+              <div class="flex justify-between text-xs font-semibold text-slate-700">
+                <span>預期年化報酬率 (%): <strong id="valReturn" class="text-indigo-600">7</strong>%</span>
+              </div>
+              <input type="range" id="inputReturn" min="3" max="15" step="0.5" value="7" oninput="updateFeeChart()" class="w-full h-1.5 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-indigo-600">
+            </div>
+          </div>
+        </div>
+
+        <!-- Chart Container -->
+        <div class="chart-container">
+          <canvas id="feeChart"></canvas>
+        </div>
+      </div>
+
+      <!-- Radar Chart: Multi-Dimensional Comparison -->
+      <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 flex flex-col justify-between">
+        <div>
+          <span class="text-indigo-600 text-xs font-bold uppercase tracking-widest">Risk & Return Profile</span>
+          <h2 class="text-xl font-bold text-slate-900 mt-1 mb-2">三大投資工具特性雷達圖</h2>
+          <p class="text-slate-500 text-xs leading-normal mb-4">
+            綜合比較「個股」、「ETF」與「共同基金」在交易方便性、風險分散性、費用優勢與資訊透明度上的相對表現。
+          </p>
+        </div>
+
+        <!-- Chart Container -->
+        <div class="chart-container">
+          <canvas id="radarChart"></canvas>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- Section 5: Essential Risk Considerations -->
+    <section class="bg-indigo-900 text-white rounded-2xl p-6 sm:p-8 shadow-lg">
+      <h2 class="text-2xl font-bold mb-3 flex items-center gap-2">
+        <span>⚠️</span> 投資 ETF 必須注意的三大風險
+      </h2>
+      <p class="text-indigo-200 text-sm mb-6 leading-relaxed">
+        雖然 ETF 能有效降低單一公司倒閉風險，但投資人仍須建立正確觀念，評估以下市場與營運風險：
+      </p>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div class="bg-indigo-800/80 p-5 rounded-xl border border-indigo-700">
+          <h3 class="font-bold text-white text-base mb-2">1. 市場整體波動風險</h3>
+          <p class="text-xs text-indigo-200 leading-relaxed">
+            ETF 雖然分散個股風險，但無法阻擋系統性風險。當整體大盤或產業下跌時，ETF 的淨值亦會隨之同步回檔。
+          </p>
+        </div>
+
+        <div class="bg-indigo-800/80 p-5 rounded-xl border border-indigo-700">
+          <h3 class="font-bold text-white text-base mb-2">2. 折溢價風險 (Premium/Discount)</h3>
+          <p class="text-xs text-indigo-200 leading-relaxed">
+            ETF 有「市價」（盤中成交價）與「淨值」（實際資產價值）。當大買潮湧入可能造成大幅「溢價」，買貴成本會增加。
+          </p>
+        </div>
+
+        <div class="bg-indigo-800/80 p-5 rounded-xl border border-indigo-700">
+          <h3 class="font-bold text-white text-base mb-2">3. 追蹤偏誤 (Tracking Error)</h3>
+          <p class="text-xs text-indigo-200 leading-relaxed">
+            因管理費用、交易成本或成分股調整時間差，ETF 實際報酬率與追蹤的指數之間可能存在些許績效落差。
+          </p>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="bg-slate-900 text-slate-400 border-t border-slate-800 text-xs py-6 mt-12">
+    <div class="max-w-7xl mx-auto px-4 text-center space-y-2">
+      <p>ETF 基礎指南與互動數據分析工具 — 僅供教學與投資觀念推廣使用，不構成任何買賣建議。</p>
+      <p class="text-slate-600">© 2026 ETF Interactive Guide. Built with Tailwind CSS & Chart.js.</p>
+    </div>
+  </footer>
+
+  <!-- JavaScript logic -->
+  <script>
+    // Smooth Scrolling Helper
+    function scrollToSection(id) {
+      const el = document.getElementById(id);
+      if(el) el.scrollIntoView({ behavior: 'smooth' });
+    }
+
+    // Dynamic Filter for ETF Types Table
+    function filterETFTable() {
+      const searchVal = document.getElementById('tableSearch').value.toLowerCase().trim();
+      const catVal = document.getElementById('categoryFilter').value;
+      const rows = document.querySelectorAll('#etfTableBody tr');
+
+      rows.forEach(row => {
+        const category = row.getAttribute('data-category');
+        const searchText = row.getAttribute('data-search').toLowerCase();
+
+        const matchesCat = (catVal === 'ALL' || category === catVal);
+        const matchesSearch = (searchVal === '' || searchText.includes(searchVal) || row.innerText.toLowerCase().includes(searchVal));
+
+        if (matchesCat && matchesSearch) {
+          row.style.display = '';
+        } else {
+          row.style.display = 'none';
+        }
+      });
+    }
+
+    function highlightConcept(type) {
+      if(type === 'fund') {
+        alert('核心點：買一檔 ETF 等於買進數十家公司，免去選股煩惱！');
+      } else {
+        alert('核心點：ETF 可以像買賣台積電一樣在盤中開盤時間隨買隨賣，極為便利！');
+      }
+    }
+
+    // Chart.js Implementations
+    let feeChartInstance = null;
+    let radarChartInstance = null;
+
+    function initFeeChart() {
+      const ctx = document.getElementById('feeChart').getContext('2d');
+      feeChartInstance = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: ['第1年', '第5年', '第10年', '第15年', '第20年', '第25年', '第30年'],
+          datasets: [
+            {
+              label: 'ETF (低內扣 0.3%)',
+              borderColor: '#4f46e5',
+              backgroundColor: 'rgba(79, 70, 229, 0.1)',
+              borderWidth: 3,
+              data: [],
+              fill: true,
+              tension: 0.3
+            },
+            {
+              label: '共同基金 (高內扣 1.8%)',
+              borderColor: '#e11d48',
+              backgroundColor: 'rgba(225, 29, 72, 0.05)',
+              borderWidth: 2,
+              borderDash: [5, 5],
+              data: [],
+              fill: false,
+              tension: 0.3
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: 'top', labels: { boxWidth: 12, font: { size: 12 } } },
+            tooltip: {
+              callbacks: {
+                label: function(context) {
+                  return context.dataset.label + ': ' + Math.round(context.raw).toLocaleString() + ' 萬元';
+                }
+              }
+            }
+          },
+          scales: {
+            y: {
+              ticks: {
+                callback: function(value) { return value + ' 萬'; }
+              },
+              title: { display: true, text: '預估資產總值 (萬元)' }
+            }
+          }
+        }
+      });
+      updateFeeChart();
+    }
+
+    function updateFeeChart() {
+      const P = parseFloat(document.getElementById('inputAmount').value);
+      const r = parseFloat(document.getElementById('inputReturn').value) / 100;
+      
+      document.getElementById('valAmount').innerText = P;
+      document.getElementById('valReturn').innerText = r * 100;
+
+      const years = [1, 5, 10, 15, 20, 25, 30];
+      const etfFee = 0.003;
+      const fundFee = 0.018;
+
+      const etfData = years.map(y => P * Math.pow(1 + (r - etfFee), y));
+      const fundData = years.map(y => P * Math.pow(1 + (r - fundFee), y));
+
+      if(feeChartInstance) {
+        feeChartInstance.data.datasets[0].data = etfData;
+        feeChartInstance.data.datasets[1].data = fundData;
+        feeChartInstance.update();
+      }
+    }
+
+    function initRadarChart() {
+      const ctx = document.getElementById('radarChart').getContext('2d');
+      radarChartInstance = new Chart(ctx, {
+        type: 'radar',
+        data: {
+          labels: ['風險分散度', '交易便利性', '低費用優勢', '資訊透明度', '超額報酬潛力'],
+          datasets: [
+            {
+              label: 'ETF',
+              data: [85, 95, 90, 95, 60],
+              borderColor: '#4f46e5',
+              backgroundColor: 'rgba(79, 70, 229, 0.2)',
+              borderWidth: 2
+            },
+            {
+              label: '單一個股',
+              data: [20, 95, 95, 80, 95],
+              borderColor: '#059669',
+              backgroundColor: 'rgba(5, 150, 105, 0.1)',
+              borderWidth: 2
+            },
+            {
+              label: '傳統共同基金',
+              data: [85, 50, 30, 60, 75],
+              borderColor: '#e11d48',
+              backgroundColor: 'rgba(225, 29, 72, 0.1)',
+              borderWidth: 2
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: 'top', labels: { boxWidth: 12, font: { size: 11 } } }
+          },
+          scales: {
+            r: {
+              min: 0,
+              max: 100,
+              ticks: { display: false }
+            }
+          }
+        }
+      });
+    }
+
+    // Initialize Charts on Load
+    window.addEventListener('DOMContentLoaded', () => {
+      initFeeChart();
+      initRadarChart();
+    });
+  </script>
+</body>
+</html>
